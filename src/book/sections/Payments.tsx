@@ -1,8 +1,9 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {CalendarClock, DollarSign, PiggyBank} from 'lucide-react';
+import {CalendarClock, DollarSign, Download, PiggyBank} from 'lucide-react';
 import {PAYMENT_METHODS} from '../constants';
-import {addDays, isoDay, money, percent, startOfMonth, startOfWeek} from '../format';
-import {onTeamOn, type PayLine, SHARE_RATE, SHARE_START, weekPay, type WeekPay} from '../payments';
+import {addDays, isoDay, money, monthYear, percent, startOfMonth, startOfWeek} from '../format';
+import {ATTENDANCE_START, onTeamOn, type PayLine, SHARE_RATE, SHARE_START, weekPay, type WeekPay} from '../payments';
+import {payroll, PAYROLL_HEADER, payrollRows} from '../payroll';
 import {weekSpan} from '../roster';
 import {monthPay, SALARY_DUE_DAY, salaryDue} from '../salary';
 import type {Advance, Attendance, Payout, Role, RosterEntry, Sale, Staff} from '../types';
@@ -51,6 +52,7 @@ export function Payments({sales, staff, payouts, attendance, roster, role, loadi
     // Decides whether end-of-day deducts the payout from cash.
     const [method, setMethod] = useState('Cash');
     const [undoing, setUndoing] = useState<Payout | null>(null);
+    const [exporting, setExporting] = useState(false);
 
     const unpaid = (list: WeekPay[]) => list.flatMap(w => w.lines).filter(l => !l.payout).reduce((sum, l) => sum + l.amount, 0);
     const thisWeek = unpaid(weeks.slice(0, 1)), owed = unpaid(weeks.slice(1));
@@ -60,10 +62,16 @@ export function Payments({sales, staff, payouts, attendance, roster, role, loadi
         [staff, attendance, roster, payouts, thisMonth.getTime()]);
 
     return <>
-        <p className="mb-7 text-sm text-slate-500">
-            Revenue share is paid every Sunday: {percent(SHARE_RATE)} of each day's washes, split between the carwash attendants
-            present. Salaries are paid on the {SALARY_DUE_DAY}th.
-        </p>
+        <div className="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+            <p className="max-w-xl text-sm text-slate-500">
+                Revenue share is paid every Sunday: {percent(SHARE_RATE)} of each day's washes, split between the carwash attendants
+                present. Salaries are paid on the {SALARY_DUE_DAY}th.
+            </p>
+            {admin && <button type="button" onClick={() => setExporting(true)} disabled={loading || historyLoading}
+                              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 disabled:opacity-60">
+                <Download size={18}/> Export payroll
+            </button>}
+        </div>
 
         {admin && <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Stat title="This week so far" note='Revenue share earned this week' icon={CalendarClock} tint="bg-sky-50 text-sky-600" loading={loading}
@@ -108,5 +116,48 @@ export function Payments({sales, staff, payouts, attendance, roster, role, loadi
         {undoing && <Confirm title="Undo this payment?" tone="danger" action="Undo payment" busyLabel="Undoing…"
                              detail={`${undoing.staffName}'s ${money(undoing.amount)} goes back to owed and its Staff expense is deleted. Only undo if the money was not handed over.`}
                              close={() => setUndoing(null)} confirm={() => onUndo(undoing)}/>}
+        {exporting && <PayrollExport staff={staff} attendance={attendance} roster={roster} payouts={payouts}
+                                     close={() => setExporting(false)}/>}
     </>;
+}
+
+const MONTH_CODE = new Intl.DateTimeFormat('en-GB', {month: 'short'});
+
+function PayrollExport({staff, attendance, roster, payouts, close}: {
+    staff: Staff[];
+    attendance: Attendance[];
+    roster: RosterEntry[];
+    payouts: Payout[];
+    close: () => void
+}) {
+    const thisMonth = startOfMonth(new Date());
+    const months = Array.from({length: MONTHS}, (_, i) => monthsFrom(thisMonth, -i))
+        .filter(m => m.getTime() >= startOfMonth(ATTENDANCE_START).getTime());
+    const [month, setMonth] = useState(thisMonth);
+    const run = useMemo(() => payroll(month, staff, attendance, roster, payouts), [month, staff, attendance, roster, payouts]);
+    const people = run.ready.length;
+    const missing = run.noAccount.map(l => `${l.person.name} (${money(l.amount)})`).join(', ');
+    return <Confirm title="Export payroll" action="Download .xlsx"
+                    detail={people
+                        ? `${people} salar${people === 1 ? 'y' : 'ies'} · ${money(run.total)}, the balance each person is owed for ${monthYear(month)} after advances. Revenue share is paid weekly and is not in the file.`
+                        : `No salary balance with bank details for ${monthYear(month)}.`}
+                    error={people ? 'Could not build the payroll file.' : 'Nothing to export for this month.'}
+                    close={close}
+                    confirm={async () => {
+                        if (!people) throw new Error('Nothing to export');
+                        const {download, xlsx} = await import('../xlsx');
+                        download(xlsx({
+                            name: monthYear(month), header: PAYROLL_HEADER, rows: payrollRows(run.ready),
+                            widths: [28, 16, 12, 30], textColumns: [1]
+                        }), `jaranow-payroll-${MONTH_CODE.format(month).toLowerCase()}-${month.getFullYear()}.xlsx`);
+                    }}>
+        <label className="mt-4 block text-sm font-medium">Month<select value={month.getTime()}
+                                                                    onChange={e => setMonth(new Date(Number(e.target.value)))}
+                                                                    className="mt-1 w-full rounded-xl border-slate-200">
+            {months.map(m => <option key={m.getTime()} value={m.getTime()}>{monthYear(m)}</option>)}
+        </select></label>
+        {month.getTime() === thisMonth.getTime() &&
+            <p className="mt-2 text-xs text-slate-400">Days still to come count as worked. Export after the last absence is marked.</p>}
+        {missing && <p className="mt-3 text-xs text-amber-600">Left out, no bank details: {missing}. Add them under Staff → Edit.</p>}
+    </Confirm>;
 }

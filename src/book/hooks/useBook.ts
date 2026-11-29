@@ -336,10 +336,10 @@ export function useBook(day: number, toast: Notify, admin: boolean) {
     // --- Team and rota -----------------------------------------------------------------
     // `exempt` is always written (Firestore rejects undefined); a null pay field is omitted on
     // create and deleted on update.
-    const addStaff = useCallback(async ({attendantPay, salary, ...record}: StaffRecord) => {
+    const addStaff = useCallback(async ({attendantPay, salary, account, ...record}: StaffRecord) => {
         const person = {
             ...record, exempt: record.exempt ?? [], active: true,
-            ...(attendantPay ? {attendantPay} : {}), ...(salary ? {salary} : {})
+            ...(attendantPay ? {attendantPay} : {}), ...(salary ? {salary} : {}), ...(account ? {account} : {})
         };
         if (db) await setDoc(doc(collection(db, COLLECTIONS.staff)), {...person, createdAt: serverTimestamp()});
         else setStaff(list => [...list, {id: crypto.randomUUID(), ...person}].sort((a, b) => a.name.localeCompare(b.name)));
@@ -348,16 +348,18 @@ export function useBook(day: number, toast: Notify, admin: boolean) {
     }, [toast]);
 
     const updateStaff = useCallback(async (id: string, patch: Partial<StaffRecord>) => {
-        const {attendantPay, salary, ...rest} = patch;
-        const role = 'attendantPay' in patch, paid = 'salary' in patch;
+        const {attendantPay, salary, account, ...rest} = patch;
+        const role = 'attendantPay' in patch, paid = 'salary' in patch, banked = 'account' in patch;
         if (db) await updateDoc(doc(db, COLLECTIONS.staff, id), {
             ...rest,
             ...(role ? {attendantPay: attendantPay ?? deleteField()} : {}),
-            ...(paid ? {salary: salary ?? deleteField()} : {})
+            ...(paid ? {salary: salary ?? deleteField()} : {}),
+            ...(banked ? {account: account ?? deleteField()} : {})
         }); else setStaff(list => list.map(p => p.id === id ? {
             ...p, ...rest,
             ...(role ? {attendantPay: attendantPay ?? undefined} : {}),
-            ...(paid ? {salary: salary ?? undefined} : {})
+            ...(paid ? {salary: salary ?? undefined} : {}),
+            ...(banked ? {account: account ?? undefined} : {})
         } : p).sort((a, b) => a.name.localeCompare(b.name)));
         const person = staff.find(p => p.id === id);
         const name = rest.name ?? person?.name ?? 'Team member';

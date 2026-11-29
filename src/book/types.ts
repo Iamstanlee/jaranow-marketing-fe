@@ -37,6 +37,8 @@ export type Staff = {
     attendantPay?: AttendantPay;
     salary?: number;
     advances?: Advance[];
+    // Where salary is sent: the payroll export (payroll.ts) skips anyone without one.
+    account?: BankAccount;
     // yyyy-mm-dd, set by hand. Absent = the day they were added (createdAt). Days off and salary
     // start here; turn order stays on createdAt so correcting it reshuffles nobody.
     joinedOn?: string;
@@ -46,6 +48,8 @@ export type Staff = {
     applicantId?: string;
     createdAt?: Timestamp
 };
+
+export type BankAccount = { name: string; number: string; bank: string };
 // `at` is epoch ms: Firestore allows no serverTimestamp inside an array.
 export type Advance = { id: string; amount: number; at: number };
 export type AttendantPay = 'salary' | 'share';

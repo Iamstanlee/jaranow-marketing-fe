@@ -89,6 +89,12 @@ render. Keep it fast on a tablet on mobile data:
   scanning `sales` once per day.
 - Heavy sections (`Reports`, `Payments`, `Staff`, `Hiring`) are lazy-loaded in
   `Bookkeeping.tsx`. Overview, Sales, Expenses and End of day stay eager.
+- Payroll: a Staff doc's `account` (name, NUBAN, bank) is where salary is sent. Payments →
+  Export payroll writes the bank's bulk-transfer upload (`jaranow-payroll-nov-2026.xlsx`
+  layout: Account Name, Account Number, Amount, Bank) from each salaried person's `monthPay`
+  balance (`payroll.ts`). Revenue share is paid weekly and stays out. `banks.ts` is that
+  template's Guide sheet, so bank names are what the upload accepts. The file is built by
+  `xlsx.ts` (no spreadsheet dependency) and only loaded on export.
 - Days off: everybody in the Off rotation gets one day off a week, on a quiet day
   (`OFF_DAYS`: Monday, Tuesday, Sunday). The day is stored on the Staff doc as `offDay` and
   falls back to the day fewest people already have. An Off swap moves only that person's day

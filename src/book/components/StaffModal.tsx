@@ -1,8 +1,10 @@
 import React, {useState} from 'react';
 import {DUTIES, type Duty, OFF_DAYS, type OffDay} from '../constants';
+import {BANKS, COMMON_BANKS} from '../banks';
 import {isoDay} from '../format';
+import {NUBAN} from '../payroll';
 import {joinedAt, offCount, offDays, quietestDay} from '../roster';
-import type {AttendantPay, Staff} from '../types';
+import type {AttendantPay, BankAccount, Staff} from '../types';
 import {Modal} from './Modal';
 
 const TURN: Record<Duty, { label: string; hint: string }> = {
@@ -16,8 +18,11 @@ type Role = 'cashier' | 'attendant';
 // null, not absent, so an edit can clear the field.
 export type StaffRecord = Pick<Staff, 'name' | 'phone' | 'exempt' | 'offDay' | 'joinedOn'> & {
     attendantPay: AttendantPay | null;
-    salary: number | null
+    salary: number | null;
+    account: BankAccount | null
 };
+
+const OTHER_BANKS = BANKS.filter(b => !COMMON_BANKS.includes(b));
 
 export function StaffModal({person, staff, close, save}: {
     person?: Staff;
@@ -37,6 +42,11 @@ export function StaffModal({person, staff, close, save}: {
     // Saving stores the day, so a leaver no longer re-spreads them.
     const [offDay, setOffDay] = useState<OffDay>(() =>
         offDays(staff).find(o => o.person.id === person?.id)?.day ?? quietestDay(staff, person));
+    const [accountName, setAccountName] = useState(person?.account?.name || '');
+    const [accountNumber, setAccountNumber] = useState(person?.account?.number || '');
+    const [bank, setBank] = useState(person?.account?.bank || '');
+    const anyAccount = !!(accountName.trim() || accountNumber || bank);
+    const accountProblem = !anyAccount ? '' : !NUBAN.test(accountNumber) ? 'An account number is 10 digits.' : !bank ? 'Pick their bank.' : '';
     const [submitting, setSubmitting] = useState(false), [error, setError] = useState('');
     const toggle = (duty: Duty) => setTurns(list => list.includes(duty) ? list.filter(d => d !== duty) : [...list, duty]);
     const submit = async (e: React.FormEvent) => {
@@ -46,7 +56,8 @@ export function StaffModal({person, staff, close, save}: {
         setError('');
         try {
             await save({name: name.trim(), phone: phone.trim(), exempt: DUTIES.filter(d => !turns.includes(d)), offDay, joinedOn, attendantPay,
-                salary: pay === 'salary' ? Number(salary) || null : null
+                salary: pay === 'salary' ? Number(salary) || null : null,
+                account: anyAccount ? {name: accountName.trim() || name.trim(), number: accountNumber, bank} : null
             });
             close();
         } catch (err) {
@@ -108,8 +119,28 @@ export function StaffModal({person, staff, close, save}: {
                 </select></label>}
                 {!turns.length && <p className="mt-3 text-xs text-amber-600">No turns will fall to them, but they can still be swapped in.</p>}
             </fieldset>
+            <fieldset className="rounded-xl border border-slate-200 p-3">
+                <legend className="px-1 text-sm font-medium">Bank account <span className="font-normal text-slate-400">(for the payroll file)</span></legend>
+                <div className="space-y-3">
+                    <label className="block text-sm font-medium">Account name<input value={accountName}
+                        onChange={e => setAccountName(e.target.value)} placeholder={name.trim() || 'As the bank has it'}
+                        className="mt-1 w-full rounded-xl border-slate-200"/></label>
+                    <div className="grid grid-cols-2 gap-3">
+                        <label className="block text-sm font-medium">Account number<input inputMode="numeric" maxLength={10}
+                            value={accountNumber} onChange={e => setAccountNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                            placeholder="10 digits" className="mt-1 w-full rounded-xl border-slate-200"/></label>
+                        <label className="block text-sm font-medium">Bank<select value={bank} onChange={e => setBank(e.target.value)}
+                            className="mt-1 w-full rounded-xl border-slate-200">
+                            <option value="">Choose…</option>
+                            <optgroup label="Common">{COMMON_BANKS.map(b => <option key={b}>{b}</option>)}</optgroup>
+                            <optgroup label="All banks">{OTHER_BANKS.map(b => <option key={b}>{b}</option>)}</optgroup>
+                        </select></label>
+                    </div>
+                </div>
+                {accountProblem && <p className="mt-3 text-xs text-amber-600">{accountProblem}</p>}
+            </fieldset>
             {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-            <button disabled={submitting || !name.trim()}
+            <button disabled={submitting || !name.trim() || !!accountProblem}
                     className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white disabled:opacity-60">{submitting ? 'Saving…' : person ? 'Save changes' : 'Add to team'}</button>
         </form>
     </Modal>

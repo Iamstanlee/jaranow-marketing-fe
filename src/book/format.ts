@@ -8,8 +8,10 @@ const TIME = new Intl.DateTimeFormat('en-NG', {hour: 'numeric', minute: '2-digit
 const DAY_MONTH = new Intl.DateTimeFormat('en-NG', {day: 'numeric', month: 'short'});
 const WEEKDAY = new Intl.DateTimeFormat('en-NG', {weekday: 'short'});
 const DAY_MONTH_YEAR = new Intl.DateTimeFormat('en-NG', {day: 'numeric', month: 'short', year: 'numeric'});
+const MONTH_YEAR = new Intl.DateTimeFormat('en-NG', {month: 'long', year: 'numeric'});
 
 export const money = (value: number) => NAIRA.format(value);
+export const monthYear = (date: Date) => MONTH_YEAR.format(date);
 // Called at render, not module load: the desk stays open past midnight.
 export const longDate = () => LONG_DATE.format(new Date());
 export const greeting = () => {

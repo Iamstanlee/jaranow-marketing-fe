@@ -4,13 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="aa1907ab-f1c4-4785-9e13-6b5f61f2c565" name="Changes" comment="Improve reporting">
-      <change beforePath="$PROJECT_DIR$/src/book/components/StaffModal.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/book/components/StaffModal.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/book/format.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/book/format.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/book/hooks/useBook.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/book/hooks/useBook.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/book/sections/Payments.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/book/sections/Payments.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/book/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/book/types.ts" afterDir="false" />
-    </list>
+    <list default="true" id="aa1907ab-f1c4-4785-9e13-6b5f61f2c565" name="Changes" comment="Improve reporting" />
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -209,7 +203,7 @@
       <workItem from="1795676457035" duration="560000" />
       <workItem from="1795677980445" duration="1169000" />
       <workItem from="1795792802364" duration="85000" />
-      <workItem from="1795918550960" duration="3829000" />
+      <workItem from="1795918550960" duration="4841000" />
     </task>
     <task id="LOCAL-00001" summary="Initial commit">
       <option name="closed" value="true" />
